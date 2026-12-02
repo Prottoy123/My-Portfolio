@@ -1,6 +1,10 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import AmbientBackdrop from './components/ui/AmbientBackdrop';
+import ScrollProgress from './components/ui/ScrollProgress';
 
 import Home from './pages/Home';
 import ProjectsPage from './pages/ProjectsPage';
@@ -8,31 +12,62 @@ import SkillsPage from './pages/SkillsPage';
 import EducationPage from './pages/EducationPage';
 import ContactPage from './pages/ContactPage';
 
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+
+  return null;
+};
+
+const PageTransition = ({ children }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 8 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -4 }}
+    transition={{ duration: 0.16, ease: 'easeOut' }}
+  >
+    {children}
+  </motion.div>
+);
+
+const AnimatedRoutes = () => {
+  const location = useLocation();
+
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/" element={<PageTransition><Home /></PageTransition>} />
+        <Route path="/projects" element={<PageTransition><ProjectsPage /></PageTransition>} />
+        <Route path="/skills" element={<PageTransition><SkillsPage /></PageTransition>} />
+        <Route path="/education" element={<PageTransition><EducationPage /></PageTransition>} />
+        <Route path="/contact" element={<PageTransition><ContactPage /></PageTransition>} />
+      </Routes>
+    </AnimatePresence>
+  );
+};
+
 function App() {
   return (
-    <Router>
-      <div className="relative selection:bg-primary/30 selection:text-white min-h-screen flex flex-col">
-        {/* Background glow effects */}
-        <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10">
-          <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full bg-primary/10 blur-[100px] animate-float"></div>
-          <div className="absolute bottom-[20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-secondary/5 blur-[100px] animate-float-delayed"></div>
+    <MotionConfig reducedMotion="user">
+      <Router>
+        <ScrollToTop />
+        <div className="relative selection:bg-primary/35 selection:text-white min-h-screen flex flex-col">
+          <ScrollProgress />
+          <AmbientBackdrop />
+
+          <Navbar />
+
+          <main className="flex-grow pt-24">
+            <AnimatedRoutes />
+          </main>
+
+          <Footer />
         </div>
-
-        <Navbar />
-        
-        <main className="flex-grow pt-24">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/skills" element={<SkillsPage />} />
-            <Route path="/education" element={<EducationPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-          </Routes>
-        </main>
-
-        <Footer />
-      </div>
-    </Router>
+      </Router>
+    </MotionConfig>
   );
 }
 
